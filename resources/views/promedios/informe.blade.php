@@ -408,7 +408,7 @@
     @endif
 
     {{-- ══════════════════ OBSERVACIÓN FINAL (automática, solo con los 4 períodos publicados) ══════════════════ --}}
-    @if(count($visibles) === 4)
+    @if(count($visibles) === 4 && \App\Helpers\ObservacionFinal::disponible())
     @php
         $obsFinal = \App\Helpers\ObservacionFinal::calcular($areasCalc, $nivelPond, $estudiante->CURSO ?? null, (int) $estudiante->CODIGO);
     @endphp

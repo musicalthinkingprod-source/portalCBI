@@ -2,6 +2,9 @@
 
 namespace App\Helpers;
 
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
 /**
  * Observación automática de cierre de año (informe de promedios final).
  *
@@ -20,6 +23,19 @@ class ObservacionFinal
 
     // Estudiantes sin observación automática (resultado distorsionado por notas faltantes del P4).
     const EXCLUIDOS = [24025, 23027];
+
+    /**
+     * La observación solo se muestra cuando ya inició la entrega del boletín
+     * del último período (B4) del año en curso.
+     */
+    public static function disponible(): bool
+    {
+        $inicio = DB::table('FECHAS')->where('CODIGO_FECHA', 'B4')->value('INICIO');
+        if (!$inicio) return false;
+
+        $inicio = Carbon::parse($inicio);
+        return $inicio->year === now()->year && $inicio->lte(now());
+    }
 
     /**
      * @param array       $areasCalc [areaId => ['nombre', 'materias' => [matId => ['data' => [...], 'media']], 'promedio']]
