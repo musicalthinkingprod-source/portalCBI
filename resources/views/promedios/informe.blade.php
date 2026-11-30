@@ -411,15 +411,10 @@
     @if(count($visibles) === 4)
     @php
         $obsFinal = \App\Helpers\ObservacionFinal::calcular($areasCalc, $nivelPond, $estudiante->CURSO ?? null, (int) $estudiante->CODIGO);
-        $estiloObs = match($obsFinal['tipo'] ?? null) {
-            'reprobado' => 'bg-red-50 border-red-300 text-red-800',
-            'habilita'  => 'bg-amber-50 border-amber-300 text-amber-900',
-            default     => 'bg-green-50 border-green-300 text-green-800',
-        };
     @endphp
     @if($obsFinal)
-    <div class="mb-5 p-4 border-2 rounded-lg {{ $estiloObs }}" style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
-        <p class="text-xs font-bold uppercase tracking-widest mb-1 opacity-80">Observación final</p>
+    <div class="mb-5 p-4 border-2 rounded-lg bg-blue-50 border-blue-300 text-gray-900" style="-webkit-print-color-adjust: exact; print-color-adjust: exact;">
+        <p class="text-xs font-bold uppercase tracking-widest mb-1">Observación final</p>
         <p class="text-sm font-semibold">{{ $obsFinal['texto'] }}</p>
         @if($obsFinal['tipo'] === 'reprobado')
             <p class="text-xs mt-1">Áreas no aprobadas: {{ implode(', ', $obsFinal['areas']) }}.</p>
