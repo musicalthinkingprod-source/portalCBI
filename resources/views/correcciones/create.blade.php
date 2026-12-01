@@ -89,6 +89,11 @@
                 <div class="bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 text-sm text-gray-600">
                     Nota actual en el sistema: <strong class="text-gray-900">{{ $notaActual }}</strong>
                 </div>
+                @elseif($alumno)
+                <div class="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2 text-sm text-amber-800">
+                    Este estudiante aún no tiene nota en esta materia para el período {{ $periodo }}.
+                    Si la solicitud se aprueba, quedará registrada la nota propuesta.
+                </div>
                 @endif
 
                 <div>

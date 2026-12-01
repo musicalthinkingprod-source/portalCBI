@@ -92,7 +92,11 @@
                     <div>
                         <p class="text-xs text-gray-400 uppercase tracking-wide">Corrección solicitada</p>
                         <p class="text-sm font-semibold">
-                            <span class="text-red-600">{{ number_format($s->nota_actual, 1) }}</span>
+                            @if($s->nota_actual === null)
+                                <span class="text-gray-400 font-normal" title="El estudiante no tenía nota en ese período">Sin nota</span>
+                            @else
+                                <span class="text-red-600">{{ number_format($s->nota_actual, 1) }}</span>
+                            @endif
                             <span class="text-gray-400 mx-1">→</span>
                             <span class="text-green-600">{{ number_format($s->nota_propuesta, 1) }}</span>
                         </p>
