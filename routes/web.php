@@ -6,6 +6,7 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\ControlEstudianteController;
 use App\Http\Controllers\AdmisionController;
 use App\Http\Controllers\AdmisionEntrevistaController;
+use App\Http\Controllers\InscripcionController;
 use App\Http\Controllers\PagosController;
 use App\Http\Controllers\FacturacionController;
 use App\Http\Controllers\CarteraController;
@@ -345,6 +346,42 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/admision-claves',            [AdmisionController::class, 'claves'])->name('admision.claves');
         Route::get('/admision-claves/{grado}',    [AdmisionController::class, 'claveEdit'])->name('admision.claves.edit');
         Route::put('/admision-claves/{grado}',    [AdmisionController::class, 'claveUpdate'])->name('admision.claves.update');
+    });
+
+    // ── Inscripciones (expediente admisión → matrícula) · consulta: + Orientación ──
+    Route::middleware('profile:SuperAd,Admin,Sec*,Ori*')->group(function () {
+        Route::get('/inscripciones',                [InscripcionController::class, 'index'])->name('inscripciones.index');
+        Route::get('/inscripciones/{inscripcion}',  [InscripcionController::class, 'show'])->whereNumber('inscripcion')->name('inscripciones.show');
+    });
+
+    // ── Inscripciones · gestión: SuperAd, Admin y Secretarías ────────────────
+    Route::middleware('profile:SuperAd,Admin,Sec*')->group(function () {
+        Route::get('/inscripciones/nueva',          [InscripcionController::class, 'create'])->name('inscripciones.create');
+        // Matrículas: órdenes (antiguos y nuevos admitidos) y seguimiento de las que ya tienen orden
+        Route::get('/matriculas/ordenes',            [InscripcionController::class, 'antiguos'])->name('inscripciones.ordenes');
+        Route::get('/matriculas/seguimiento',        [InscripcionController::class, 'seguimiento'])->name('inscripciones.seguimiento');
+        Route::redirect('/inscripciones/antiguos', '/matriculas/ordenes');
+        Route::get('/inscripciones/antiguos/{codigo}', [InscripcionController::class, 'perfilAntiguo'])->whereNumber('codigo')->name('inscripciones.antiguos.perfil');
+        Route::post('/inscripciones',               [InscripcionController::class, 'store'])->name('inscripciones.store');
+        Route::post('/inscripciones/importar-admision', [InscripcionController::class, 'importarAdmision'])->name('inscripciones.importar');
+        Route::put('/inscripciones/{inscripcion}/datos',     [InscripcionController::class, 'updateDatos'])->whereNumber('inscripcion')->name('inscripciones.datos');
+        Route::post('/inscripciones/{inscripcion}/vincular', [InscripcionController::class, 'vincular'])->whereNumber('inscripcion')->name('inscripciones.vincular');
+        Route::post('/inscripciones/{inscripcion}/desistir', [InscripcionController::class, 'desistir'])->whereNumber('inscripcion')->name('inscripciones.desistir');
+        Route::put('/inscripciones/{inscripcion}/observaciones', [InscripcionController::class, 'observaciones'])->whereNumber('inscripcion')->name('inscripciones.observaciones');
+        Route::post('/inscripciones/{inscripcion}/autorizar', [InscripcionController::class, 'autorizar'])->whereNumber('inscripcion')->name('inscripciones.autorizar');
+        Route::get('/inscripciones/{inscripcion}/ficha',      [InscripcionController::class, 'ficha'])->whereNumber('inscripcion')->name('inscripciones.ficha');
+        Route::get('/inscripciones/{inscripcion}/pagare',     [InscripcionController::class, 'pagare'])->whereNumber('inscripcion')->name('inscripciones.pagare');
+        Route::get('/inscripciones/{inscripcion}/contrato',   [InscripcionController::class, 'contrato'])->whereNumber('inscripcion')->name('inscripciones.contrato');
+        Route::get('/inscripciones/{inscripcion}/hoja',       [InscripcionController::class, 'hoja'])->whereNumber('inscripcion')->name('inscripciones.hoja');
+        Route::post('/inscripciones/{inscripcion}/firmar',    [InscripcionController::class, 'firmar'])->whereNumber('inscripcion')->name('inscripciones.firmar');
+        Route::get('/inscripciones/{inscripcion}/orden',              [InscripcionController::class, 'verOrden'])->whereNumber('inscripcion')->name('inscripciones.orden.ver');
+        Route::post('/inscripciones/{inscripcion}/compromisos',      [InscripcionController::class, 'compromisos'])->whereNumber('inscripcion')->name('inscripciones.compromisos');
+        Route::post('/inscripciones/{inscripcion}/orden/enviar',      [InscripcionController::class, 'enviarOrden'])->whereNumber('inscripcion')->name('inscripciones.orden.enviar');
+        Route::post('/inscripciones/{inscripcion}/orden/regenerar',   [InscripcionController::class, 'regenerarCodigo'])->whereNumber('inscripcion')->name('inscripciones.orden.regenerar');
+        Route::post('/inscripciones/{inscripcion}/orden',    [InscripcionController::class, 'emitirOrden'])->whereNumber('inscripcion')->name('inscripciones.orden');
+        Route::post('/inscripciones/{inscripcion}/documentos', [InscripcionController::class, 'subirDocumento'])->whereNumber('inscripcion')->name('inscripciones.documentos.subir');
+        Route::get('/inscripciones/{inscripcion}/documentos/{documento}', [InscripcionController::class, 'verDocumento'])->whereNumber('inscripcion')->whereNumber('documento')->name('inscripciones.documentos.ver');
+        Route::post('/inscripciones/{inscripcion}/documentos/{documento}', [InscripcionController::class, 'revisarDocumento'])->whereNumber('inscripcion')->whereNumber('documento')->name('inscripciones.documentos.revisar');
     });
 
     // ── Seguimiento Académico: SuperAd, Admin, Sec* ──────────────────────────

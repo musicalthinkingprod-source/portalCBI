@@ -34,6 +34,11 @@ return [
     */
 
     'mailers' => [
+        // API de Gmail en nombre de GOOGLE_DRIVE_IMPERSONATE (ver App\Mail\GmailApiTransport)
+        'gmail' => [
+            'transport' => 'gmail',
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'url' => env('MAIL_URL'),

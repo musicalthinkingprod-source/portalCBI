@@ -30,6 +30,9 @@
 <form method="POST" action="{{ $edit ? route('admision.entrevistas.update', $e) : route('admision.entrevistas.store') }}">
     @csrf
     @if($edit) @method('PUT') @endif
+    @if($e->inscripcion_id)
+    <input type="hidden" name="inscripcion_id" value="{{ $e->inscripcion_id }}">
+    @endif
 
     {{-- ── I. Datos personales y contexto de ingreso ───────────────────────── --}}
     <div class="bg-white rounded-xl shadow p-5 mb-6">

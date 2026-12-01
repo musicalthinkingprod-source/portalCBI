@@ -3,6 +3,7 @@
 @php
     $edit = isset($evaluacion);
     $ev   = $edit ? $evaluacion : null;
+    $inscripcion = $inscripcion ?? null;
 @endphp
 
 @section('header', ($edit ? 'Editar evaluación · ' : 'Evaluación de Admisión · ').$grado['nombre'])
@@ -28,19 +29,25 @@
     @csrf
     @if($edit) @method('PUT') @endif
     <input type="hidden" name="grado" value="{{ $key }}">
+    @if(!$edit && $inscripcion)
+    <input type="hidden" name="inscripcion_id" value="{{ $inscripcion->id }}">
+    @endif
 
     {{-- ── Datos del aspirante ─────────────────────────────────────────── --}}
     <div class="bg-white rounded-xl shadow p-5 mb-6">
         <h2 class="text-base font-semibold text-gray-800 mb-4">Datos del aspirante</h2>
+        @if(!$edit && $inscripcion)
+        <p class="-mt-2 mb-4 text-xs text-blue-700">Este examen quedará en la inscripción {{ $inscripcion->numeroInscripcion() }}.</p>
+        @endif
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div class="lg:col-span-2">
                 <label class="block text-xs font-medium text-gray-500 mb-1">Nombre completo *</label>
-                <input type="text" name="aspirante_nombre" value="{{ old('aspirante_nombre', $ev->aspirante_nombre ?? '') }}" required
+                <input type="text" name="aspirante_nombre" value="{{ old('aspirante_nombre', $ev->aspirante_nombre ?? $inscripcion?->nombreNatural() ?? '') }}" required
                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
             </div>
             <div>
                 <label class="block text-xs font-medium text-gray-500 mb-1">Documento</label>
-                <input type="text" name="aspirante_documento" value="{{ old('aspirante_documento', $ev->aspirante_documento ?? '') }}"
+                <input type="text" name="aspirante_documento" value="{{ old('aspirante_documento', $ev->aspirante_documento ?? $inscripcion?->documento ?? '') }}"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
             </div>
             <div>

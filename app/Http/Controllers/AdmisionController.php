@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdmisionEvaluacion;
+use App\Models\MatInscripcion;
 use App\Support\ExamenesAdmision;
+use App\Support\Inscripciones;
 use App\Support\OmrLayout;
 use Illuminate\Http\Request;
 
@@ -34,7 +36,11 @@ class AdmisionController extends Controller
     /** Formulario de captura de respuestas para un grado. */
     public function create(Request $request)
     {
-        $key = strtoupper((string) $request->input('grado', ''));
+        // Desde la ficha de inscripción llega ?inscripcion=ID: prellena y vincula.
+        $inscripcion = MatInscripcion::find($request->input('inscripcion'));
+
+        $key = strtoupper((string) $request->input('grado', ''))
+            ?: (string) Inscripciones::gradoAAdmision($inscripcion?->grado);
 
         if (!ExamenesAdmision::existe($key)) {
             return redirect()->route('admision.index')
@@ -49,7 +55,7 @@ class AdmisionController extends Controller
             $omr = OmrLayout::build(array_map(fn ($m) => $m['nombre'], $grado['materias']));
         }
 
-        return view('admision.form', compact('grado', 'key', 'omr'));
+        return view('admision.form', compact('grado', 'key', 'omr', 'inscripcion'));
     }
 
     /** Guarda la evaluación calificada. */
@@ -83,8 +89,28 @@ class AdmisionController extends Controller
             ]
         ));
 
+        $this->vincularInscripcion($evaluacion, $request);
+
         return redirect()->route('admision.show', $evaluacion)
             ->with('success', 'Evaluación registrada correctamente.');
+    }
+
+    /**
+     * Todo examen queda dentro de una inscripción: la que venga del formulario,
+     * o la del mismo documento en el año, o una nueva.
+     */
+    protected function vincularInscripcion(AdmisionEvaluacion $evaluacion, Request $request): void
+    {
+        $usuario = optional($request->user())->USER;
+        $ins = MatInscripcion::find($request->input('inscripcion_id'));
+
+        if ($ins) {
+            $ins->registrar('examen', "Examen de admisión ({$evaluacion->grado_nombre}) registrado.", null, $usuario);
+        } else {
+            $ins = Inscripciones::paraAspirante($evaluacion, null, $usuario);
+        }
+
+        $evaluacion->update(['inscripcion_id' => $ins->id]);
     }
 
     /** Reglas de validación de los datos del aspirante. */

@@ -7,6 +7,8 @@ export default {
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
+        // Clases de colores definidas en PHP (estados de inscripciones, situaciones de antiguos)
+        './app/Support/**/*.php',
     ],
 
     theme: {

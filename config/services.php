@@ -31,4 +31,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Página de matrícula en línea (subdominio matriculascbi): enlace de la orden de matrícula
+    'matriculas' => [
+        'url' => env('MATRICULAS_URL', 'http://matriculascbi.test'),
+    ],
+
 ];

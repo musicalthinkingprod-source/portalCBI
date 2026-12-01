@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AdmisionEvaluacion extends Model
@@ -10,6 +11,7 @@ class AdmisionEvaluacion extends Model
     protected $table = 'admision_evaluaciones';
 
     protected $fillable = [
+        'inscripcion_id',
         'grado_key', 'grado_nombre', 'tipo',
         'aspirante_nombre', 'aspirante_documento', 'fecha_examen',
         'acudiente', 'telefono', 'observaciones',
@@ -32,5 +34,11 @@ class AdmisionEvaluacion extends Model
     public function entrevista(): HasOne
     {
         return $this->hasOne(AdmisionEntrevista::class, 'evaluacion_id');
+    }
+
+    /** Inscripción (expediente de admisión y matrícula) del aspirante. */
+    public function inscripcion(): BelongsTo
+    {
+        return $this->belongsTo(MatInscripcion::class, 'inscripcion_id');
     }
 }

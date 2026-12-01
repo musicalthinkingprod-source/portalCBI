@@ -43,6 +43,13 @@
         .no-print button { background: #1e3a8a; color: #fff; border: none; padding: 8px 24px; border-radius: 6px; font-size: 13px; cursor: pointer; }
         .no-print a { margin-left: 10px; color: #1e3a8a; font-size: 13px; text-decoration: underline; }
 
+        /* Foto tipo documento (ficha generada desde matrículas) */
+        .con-foto { display: flex; gap: 12px; align-items: flex-start; }
+        .con-foto > .datos { flex: 1; min-width: 0; }
+        .foto { width: 3cm; height: 4cm; border: 1px solid #c7d2fe; border-radius: 4px; overflow: hidden; flex-shrink: 0;
+                display: flex; align-items: center; justify-content: center; color: #9ca3af; font-size: 9px; text-align: center; }
+        .foto img { width: 100%; height: 100%; object-fit: cover; }
+
         @media print {
             .no-print { display: none; }
             body { padding: 10px; }
@@ -56,7 +63,7 @@
     <!-- Botones (solo pantalla) -->
     <div class="no-print">
         <button onclick="window.print()">Imprimir / Guardar PDF</button>
-        <a href="{{ route('alumnos.show', $estudiante->CODIGO) }}">← Volver a la ficha</a>
+        <a href="{{ $volver ?? route('alumnos.show', $estudiante->CODIGO) }}">← Volver a la ficha</a>
     </div>
 
     <!-- Encabezado -->
@@ -78,6 +85,7 @@
     <div class="section">
         <div class="section-title">Datos del Estudiante</div>
         <div class="section-body">
+            @if(isset($foto))<div class="con-foto"><div class="datos">@endif
             <div class="grid-4" style="margin-bottom:8px">
                 <div class="field"><label>Apellido 1</label><p>{{ $estudiante->APELLIDO1 ?? '—' }}</p></div>
                 <div class="field"><label>Apellido 2</label><p>{{ $estudiante->APELLIDO2 ?? '—' }}</p></div>
@@ -113,6 +121,13 @@
                 <div class="field"><label>Barrio</label><p>{{ $estudiante->BARRIO ?? '—' }}</p></div>
                 <div class="field"><label>Acudiente</label><p>{{ $estudiante->ACUDIENTE ?? '—' }}</p></div>
             </div>
+            @if(isset($foto))
+                </div>
+                <div class="foto">
+                    @if($foto)<img src="{{ $foto }}" alt="Foto del estudiante">@else Foto<br>3 × 4 cm @endif
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 

@@ -11,6 +11,7 @@ class AdmisionEntrevista extends Model
     protected $table = 'admision_entrevistas';
 
     protected $fillable = [
+        'inscripcion_id',
         'evaluacion_id',
         'fecha_entrevista', 'grado_key', 'grado_nombre',
         'aspirante_nombre', 'documento_tipo', 'aspirante_documento',
@@ -92,5 +93,11 @@ class AdmisionEntrevista extends Model
     public function alertaTexto(string $seccion): string
     {
         return EntrevistaAdmision::SEMAFORO[(string) $this->alerta($seccion)]['texto'] ?? 'Sin valorar';
+    }
+
+    /** Inscripción (expediente de admisión y matrícula) del aspirante. */
+    public function inscripcion(): BelongsTo
+    {
+        return $this->belongsTo(MatInscripcion::class, 'inscripcion_id');
     }
 }

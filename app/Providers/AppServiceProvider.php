@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Correo por la API de Gmail con la cuenta de Workspace del colegio (MAIL_MAILER=gmail)
+        \Illuminate\Support\Facades\Mail::extend('gmail', fn () => new \App\Mail\GmailApiTransport());
     }
 }

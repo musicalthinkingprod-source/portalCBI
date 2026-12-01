@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\AdmisionEntrevista;
 use App\Models\AdmisionEvaluacion;
+use App\Models\MatInscripcion;
 use App\Support\EntrevistaAdmision;
 use App\Support\ExamenesAdmision;
+use App\Support\Inscripciones;
 use Illuminate\Http\Request;
 
 class AdmisionEntrevistaController extends Controller
@@ -44,6 +46,22 @@ class AdmisionEntrevistaController extends Controller
             'orientador'       => optional($request->user())->USER,
         ]);
 
+        // Desde la ficha de inscripción: prellena con lo que ya se sabe del aspirante.
+        if ($ins = MatInscripcion::find($request->input('inscripcion'))) {
+            $entrevista->fill([
+                'inscripcion_id'      => $ins->id,
+                'evaluacion_id'       => $ins->evaluaciones()->whereDoesntHave('entrevista')->value('id'),
+                'grado_key'           => Inscripciones::gradoAAdmision($ins->grado),
+                'grado_nombre'        => $this->nombreGrado(Inscripciones::gradoAAdmision($ins->grado)),
+                'aspirante_nombre'    => $ins->nombreNatural(),
+                'documento_tipo'      => $ins->documento_tipo,
+                'aspirante_documento' => $ins->documento,
+                'fecha_nacimiento'    => $ins->fecha_nacimiento,
+                'lugar_nacimiento'    => $ins->dato('LUG_NACIMIENTO'),
+                'direccion'           => $ins->dato('DIRECCION'),
+            ]);
+        }
+
         if ($id = $request->input('evaluacion')) {
             $ev = AdmisionEvaluacion::find($id);
             if ($ev) {
@@ -70,6 +88,7 @@ class AdmisionEntrevistaController extends Controller
         $datos['registrado_por'] = optional($request->user())->USER;
 
         $entrevista = AdmisionEntrevista::create($datos);
+        $this->vincularInscripcion($entrevista, $request);
 
         return redirect()->route('admision.entrevistas.show', $entrevista)
             ->with('success', 'Entrevista registrada correctamente.');
@@ -85,6 +104,7 @@ class AdmisionEntrevistaController extends Controller
     public function update(Request $request, AdmisionEntrevista $entrevista)
     {
         $entrevista->update($this->datosDesde($request));
+        $this->vincularInscripcion($entrevista, $request);
 
         return redirect()->route('admision.entrevistas.show', $entrevista)
             ->with('success', 'Entrevista actualizada.');
@@ -146,6 +166,10 @@ class AdmisionEntrevistaController extends Controller
             'rectoria_por'           => optional($request->user())->USER,
         ]);
 
+        if ($entrevista->inscripcion) {
+            Inscripciones::aplicarDecision($entrevista->inscripcion, $v['rectoria_decision'], optional($request->user())->USER);
+        }
+
         return back()->with('success', 'Decisión de rectoría registrada.');
     }
 
@@ -160,6 +184,38 @@ class AdmisionEntrevistaController extends Controller
     }
 
     // ─── Apoyo ───────────────────────────────────────────────────────────────
+
+    /**
+     * Toda entrevista queda dentro de una inscripción (la que ya tenga, la de su
+     * examen, la del mismo documento o una nueva), y su examen en la misma.
+     */
+    protected function vincularInscripcion(AdmisionEntrevista $entrevista, Request $request): void
+    {
+        $usuario = optional($request->user())->USER;
+        $entrevista->load('evaluacion');
+
+        $ins = MatInscripcion::find($entrevista->inscripcion_id)
+            ?? MatInscripcion::find($entrevista->evaluacion?->inscripcion_id);
+
+        if ($ins) {
+            // Completa en la inscripción lo que la entrevista trae y aún falta.
+            $ins->datos = Inscripciones::datosDesdeAdmision(null, $entrevista, $ins->datos ?? []);
+            $ins->sincronizarResumen();
+            $ins->save();
+            if (!$entrevista->inscripcion_id) {
+                $ins->registrar('entrevista', 'Entrevista de admisión registrada.', null, $usuario);
+            }
+        } else {
+            $ins = Inscripciones::paraAspirante($entrevista->evaluacion, $entrevista, $usuario);
+        }
+
+        if ($entrevista->inscripcion_id !== $ins->id) {
+            $entrevista->update(['inscripcion_id' => $ins->id]);
+        }
+        if ($entrevista->evaluacion && !$entrevista->evaluacion->inscripcion_id) {
+            $entrevista->evaluacion->update(['inscripcion_id' => $ins->id]);
+        }
+    }
 
     /** Datos comunes que necesita el formulario (crear y editar). */
     protected function datosFormulario(AdmisionEntrevista $entrevista): array
@@ -187,6 +243,7 @@ class AdmisionEntrevistaController extends Controller
     protected function datosDesde(Request $request): array
     {
         $v = $request->validate([
+            'inscripcion_id'          => 'nullable|integer|exists:mat_inscripciones,id',
             'evaluacion_id'           => 'nullable|integer|exists:admision_evaluaciones,id',
             'fecha_entrevista'        => 'nullable|date',
             'grado_key'               => 'nullable|string|max:20',
