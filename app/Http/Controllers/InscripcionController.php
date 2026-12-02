@@ -357,7 +357,9 @@ class InscripcionController extends Controller
         // El bloqueo evita que dos secretarías reserven el mismo código a la vez
         $codigo = DB::transaction(function () use ($inscripcion, $usuario) {
             DB::table('mat_inscripciones')->where('anio', $inscripcion->anio)->lockForUpdate()->get(['id']);
-            $codigo = $inscripcion->CODIGO ?: Inscripciones::siguienteCodigo($inscripcion->anio);
+            $codigo = $inscripcion->CODIGO ?: ($inscripcion->creado_por === 'prueba'
+                ? Inscripciones::siguienteCodigoPrueba()
+                : Inscripciones::siguienteCodigo($inscripcion->anio));
             $inscripcion->fill(['CODIGO' => $codigo, 'autorizado_por' => $usuario, 'autorizado_at' => now()]);
             $inscripcion->cambiarEstado('lista_firma', "Matrícula autorizada. Código asignado: {$codigo}.", $usuario, 'autorizar');
 
@@ -377,7 +379,7 @@ class InscripcionController extends Controller
     /** Hoja de matrícula imprimible: datos completos y espacio para firmas. */
     public function hoja(MatInscripcion $inscripcion)
     {
-        abort_unless($inscripcion->CODIGO, 404);
+        abort_unless($inscripcion->CODIGO && $inscripcion->autorizado_at, 404);
 
         return view('inscripciones.hoja', [
             'ins'    => $inscripcion,
@@ -423,7 +425,7 @@ class InscripcionController extends Controller
      */
     public function pagare(MatInscripcion $inscripcion)
     {
-        abort_unless($inscripcion->CODIGO, 404);
+        abort_unless($inscripcion->CODIGO && $inscripcion->autorizado_at, 404);
 
         return view('inscripciones.pagare', ['ins' => $inscripcion]);
     }
@@ -434,7 +436,7 @@ class InscripcionController extends Controller
      */
     public function contrato(MatInscripcion $inscripcion)
     {
-        abort_unless($inscripcion->CODIGO, 404);
+        abort_unless($inscripcion->CODIGO && $inscripcion->autorizado_at, 404);
 
         // Condicionamientos: los compromisos registrados al preparar la orden
         $condicionamientos = collect($inscripcion->compromisos ?? [])

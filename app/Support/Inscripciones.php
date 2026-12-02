@@ -103,6 +103,17 @@ class Inscripciones
         return $siguiente;
     }
 
+    /**
+     * Código para un estudiante de prueba (creado_por = 'prueba'): rango 99000-99999,
+     * aparte del año, para que las pruebas de secretaría no gasten el AA000 real.
+     */
+    public static function siguienteCodigoPrueba(): int
+    {
+        $max = (int) MatInscripcion::whereBetween('CODIGO', [99000, 99999])->max('CODIGO');
+
+        return $max ? $max + 1 : 99000;
+    }
+
     /** Letras y números sin los que se confunden al dictar o copiar (0/O, 1/I/L). */
     const ALFABETO_ORDEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 

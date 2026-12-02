@@ -742,10 +742,11 @@
     {{-- Paso 1: autorizar --}}
     <div class="bg-white rounded-xl shadow p-5">
         <div class="flex items-center gap-2 mb-2">
-            <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center {{ $ins->CODIGO ? 'bg-green-600 text-white' : 'bg-blue-100 text-blue-800' }}">{{ $ins->CODIGO ? '✓' : '1' }}</span>
+            <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center {{ $ins->autorizado_at ? 'bg-green-600 text-white' : 'bg-blue-100 text-blue-800' }}">{{ $ins->autorizado_at ? '✓' : '1' }}</span>
             <h3 class="text-sm font-semibold text-gray-800">Autorizar matrícula</h3>
         </div>
-        @if($ins->CODIGO)
+        {{-- Se mira la autorización y no el código: los antiguos ya traen su código desde el principio --}}
+        @if($ins->autorizado_at)
             <p class="text-sm text-gray-700">Código asignado</p>
             <p class="text-3xl font-bold font-mono text-blue-800">{{ $ins->CODIGO }}</p>
             <p class="text-xs text-gray-400 mt-1">Autorizó {{ $ins->autorizado_por }} · {{ $ins->autorizado_at?->format('d/m/Y h:i a') }}</p>
@@ -757,9 +758,9 @@
             </ul>
             @if($puedeEditar && $listo && in_array($ins->estado, ['enviada', 'en_revision']))
                 <form method="POST" action="{{ route('inscripciones.autorizar', $ins) }}"
-                      onsubmit="return confirm('¿Autorizar la matrícula de {{ addslashes($ins->nombre_completo) }}? Se le asignará el siguiente código del año {{ $ins->anio }}.');">
+                      onsubmit="return confirm('¿Autorizar la matrícula de {{ addslashes($ins->nombre_completo) }}? {{ $ins->CODIGO ? 'Conserva su código ' . $ins->CODIGO . '.' : 'Se le asignará el siguiente código del año ' . $ins->anio . '.' }}');">
                     @csrf
-                    <button class="w-full bg-blue-800 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">✔ Autorizar y asignar código</button>
+                    <button class="w-full bg-blue-800 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">✔ {{ $ins->CODIGO ? 'Autorizar matrícula' : 'Autorizar y asignar código' }}</button>
                 </form>
             @else
                 <p class="text-xs text-gray-400">Se habilita cuando la familia envíe y todo esté aprobado.</p>
@@ -770,11 +771,11 @@
     {{-- Paso 2: imprimir --}}
     <div class="bg-white rounded-xl shadow p-5">
         <div class="flex items-center gap-2 mb-2">
-            <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center {{ $ins->CODIGO ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-400' }}">2</span>
+            <span class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center {{ $ins->autorizado_at ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-400' }}">2</span>
             <h3 class="text-sm font-semibold text-gray-800">Documentos para firmar</h3>
         </div>
         <p class="text-xs text-gray-500 mb-4">Se imprimen antes de que llegue la familia. La fecha y las firmas se llenan a mano ese día.</p>
-        @if($ins->CODIGO)
+        @if($ins->autorizado_at)
             <a href="{{ route('inscripciones.contrato', $ins) }}" target="_blank"
                class="block text-center bg-gray-800 hover:bg-gray-700 text-white text-sm font-semibold px-4 py-2 rounded-lg mb-2">🖨️ Contrato de matrícula</a>
             <a href="{{ route('inscripciones.ficha', $ins) }}" target="_blank"
