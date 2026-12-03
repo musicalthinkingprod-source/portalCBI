@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AdmisionEntrevista;
 use App\Models\AdmisionEvaluacion;
+use App\Mail\FirmaMatriculaMail;
 use App\Mail\OrdenMatriculaMail;
 use App\Models\MatDocumento;
 use App\Models\MatInscripcion;
@@ -372,8 +373,46 @@ class InscripcionController extends Controller
             Log::warning('Matrículas: no se pudo renombrar la carpeta de Drive', ['inscripcion' => $inscripcion->id, 'error' => $e->getMessage()]);
         }
 
+        [$enviado, $aviso] = $this->avisarFirma($inscripcion, $usuario);
+
         return redirect()->route('inscripciones.show', [$inscripcion, 'tab' => 'contrato'])
-            ->with('success', "Matrícula autorizada. Código {$codigo}. Ya se puede imprimir la hoja de matrícula para la firma.");
+            ->with($enviado ? 'success' : 'error', "Matrícula autorizada. Código {$codigo}. {$aviso}");
+    }
+
+    /** Vuelve a enviar a la familia el aviso de que ya puede venir a firmar. */
+    public function reenviarAvisoFirma(Request $request, MatInscripcion $inscripcion)
+    {
+        abort_unless($inscripcion->estado === 'lista_firma', 404);
+        [$enviado, $aviso] = $this->avisarFirma($inscripcion, optional($request->user())->USER);
+
+        return redirect()->route('inscripciones.show', [$inscripcion, 'tab' => 'contrato'])->with($enviado ? 'success' : 'error', $aviso);
+    }
+
+    /**
+     * Correo a la familia: matrícula autorizada, fechas y horario para venir a firmar
+     * y quién debe asistir. Si falla, la autorización sigue en pie y se puede reenviar.
+     */
+    private function avisarFirma(MatInscripcion $ins, ?string $usuario): array
+    {
+        $correos = OrdenesAntiguos::correos([$ins->dato('EMAIL_MADRE'), $ins->dato('EMAIL_PADRE'), $ins->dato('EMAIL_ACUD')]);
+        if (!$correos) {
+            return [false, 'La familia no tiene correo registrado: hay que avisarle por teléfono que ya puede venir a firmar.'];
+        }
+        if (!$this->correoConfigurado()) {
+            return [false, 'El envío de correos no está configurado: hay que avisarle a la familia por teléfono.'];
+        }
+
+        try {
+            Mail::to($correos)->send(new FirmaMatriculaMail($ins));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return [false, 'No se pudo enviar el aviso de firma por correo (' . OrdenesAntiguos::motivoFallo($e) . '). Puede reenviarlo desde la pestaña Contrato.'];
+        }
+
+        $ins->registrar('firma_correo', 'Aviso de firma enviado por correo a ' . implode(', ', $correos) . '.', null, $usuario);
+
+        return [true, 'Se avisó a la familia por correo (' . implode(', ', $correos) . ') que ya puede venir a firmar.'];
     }
 
     /** Hoja de matrícula imprimible: datos completos y espacio para firmas. */

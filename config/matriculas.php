@@ -23,6 +23,12 @@ return [
     // demo = datos de prueba en memoria | portal = base cbicole_portal (pendiente)
     'fuente' => env('MATRICULA_FUENTE', 'demo'),
 
+    // Cita para firmar (la misma que ve la familia en el subdominio): va en el correo al autorizar
+    'firma' => [
+        'fechas'  => env('MATRICULA_FIRMA_FECHAS', 'entre el 14 y el 18 de diciembre'),
+        'horario' => env('MATRICULA_FIRMA_HORARIO', 'de 8:00 a. m. a 3:30 p. m.'),
+    ],
+
     'colegio' => [
         'nombre'   => 'Colegio Bilingüe Integral',
         'sigla'    => 'CBI',

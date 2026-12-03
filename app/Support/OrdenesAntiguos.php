@@ -424,7 +424,7 @@ class OrdenesAntiguos
     }
 
     /** Correos válidos y sin repetir. */
-    private static function correos(array $lista): array
+    public static function correos(array $lista): array
     {
         return collect($lista)->map(fn ($c) => mb_strtolower(trim((string) $c)))
             ->filter(fn ($c) => filter_var($c, FILTER_VALIDATE_EMAIL))->unique()->values()->all();

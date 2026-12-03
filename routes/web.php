@@ -369,6 +369,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/inscripciones/{inscripcion}/desistir', [InscripcionController::class, 'desistir'])->whereNumber('inscripcion')->name('inscripciones.desistir');
         Route::put('/inscripciones/{inscripcion}/observaciones', [InscripcionController::class, 'observaciones'])->whereNumber('inscripcion')->name('inscripciones.observaciones');
         Route::post('/inscripciones/{inscripcion}/autorizar', [InscripcionController::class, 'autorizar'])->whereNumber('inscripcion')->name('inscripciones.autorizar');
+        Route::post('/inscripciones/{inscripcion}/aviso-firma', [InscripcionController::class, 'reenviarAvisoFirma'])->whereNumber('inscripcion')->name('inscripciones.aviso-firma');
         Route::get('/inscripciones/{inscripcion}/ficha',      [InscripcionController::class, 'ficha'])->whereNumber('inscripcion')->name('inscripciones.ficha');
         Route::get('/inscripciones/{inscripcion}/pagare',     [InscripcionController::class, 'pagare'])->whereNumber('inscripcion')->name('inscripciones.pagare');
         Route::get('/inscripciones/{inscripcion}/contrato',   [InscripcionController::class, 'contrato'])->whereNumber('inscripcion')->name('inscripciones.contrato');

@@ -750,6 +750,16 @@
             <p class="text-sm text-gray-700">Código asignado</p>
             <p class="text-3xl font-bold font-mono text-blue-800">{{ $ins->CODIGO }}</p>
             <p class="text-xs text-gray-400 mt-1">Autorizó {{ $ins->autorizado_por }} · {{ $ins->autorizado_at?->format('d/m/Y h:i a') }}</p>
+            @php $avisoFirma = $ins->eventos->where('accion', 'firma_correo')->sortByDesc('id')->first(); @endphp
+            <p class="text-xs mt-2 {{ $avisoFirma ? 'text-green-700' : 'text-amber-700' }}">
+                {{ $avisoFirma ? '✉️ Se avisó por correo que puede venir a firmar · ' . $avisoFirma->created_at->format('d/m/Y h:i a') : '⚠️ Aún no se le ha avisado por correo a la familia.' }}
+            </p>
+            @if($puedeEditar && $ins->estado === 'lista_firma')
+                <form method="POST" action="{{ route('inscripciones.aviso-firma', $ins) }}" class="mt-1">
+                    @csrf
+                    <button class="text-xs font-semibold text-blue-700 hover:underline">{{ $avisoFirma ? 'Reenviar aviso de firma' : 'Enviar aviso de firma' }}</button>
+                </form>
+            @endif
         @else
             <ul class="text-xs space-y-1 mb-4">
                 <li class="{{ in_array($ins->estado, ['enviada', 'en_revision']) ? 'text-green-700' : 'text-gray-500' }}">{{ in_array($ins->estado, ['enviada', 'en_revision']) ? '✓' : '○' }} La familia envió la solicitud</li>
