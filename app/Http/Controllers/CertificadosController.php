@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class CertificadosController extends Controller
 {
-    private const ANIOS_DISPONIBLES = [2024, 2025];
+    private const ANIOS_DISPONIBLES = [2024, 2025, 2026];
 
     public function buscar(Request $request)
     {

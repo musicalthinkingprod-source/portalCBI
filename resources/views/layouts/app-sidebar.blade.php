@@ -416,8 +416,8 @@
         </div>
         @endif
 
-        {{-- ── Control de Pagos: SuperAd, Admin, Contab, SEC001, SecC100 ── --}}
-        @if(in_array($profile, ['SuperAd','Admin','Contab','SEC001','SecC100']))
+        {{-- ── Control de Pagos: SuperAd, Admin, Contab, SEC001, SecC100, SecA ── --}}
+        @if(in_array($profile, ['SuperAd','Admin','Contab','SEC001','SecC100','SecA']))
         @php $catId = 'control-pagos'; @endphp
         <div class="sidebar-cat mb-1" data-cat="{{ $catId }}">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest px-1 py-2 flex justify-between items-center cursor-pointer select-none hover:text-white transition-colors"
@@ -428,7 +428,7 @@
                 </svg>
             </p>
             <ul class="space-y-1 cat-body overflow-hidden transition-all duration-300" style="max-height:0">
-                @if(!in_array($profile, ['SEC001','SecC100']))
+                @if(!in_array($profile, ['SEC001','SecC100','SecA']))
                 {!! sidebarLink(route('control.estudiante'), '🔍 Consultar estudiante') !!}
                 {!! sidebarLink(route('pagos.index'), '💳 Pagos') !!}
                 {!! sidebarLink(route('facturacion.index'), '🧾 Facturación') !!}
@@ -496,8 +496,8 @@
         </div>
         @endif
 
-        {{-- ── SEC001 / SecC100 (Paola): Académico ── --}}
-        @if(in_array($profile, ['SEC001','SecC100']))
+        {{-- ── SEC001 / SecC100 (Paola) / SecA (Claudia, reemplazo): Académico ── --}}
+        @if(in_array($profile, ['SEC001','SecC100','SecA']))
         @php $catId = 'academico'; @endphp
         <div class="sidebar-cat mb-1" data-cat="{{ $catId }}">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest px-1 py-2 flex justify-between items-center cursor-pointer select-none hover:text-white transition-colors"

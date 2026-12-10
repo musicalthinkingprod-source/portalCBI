@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class InformeAnualController extends Controller
 {
-    private const ANIOS_DISPONIBLES = [2024, 2025];
+    private const ANIOS_DISPONIBLES = [2024, 2025, 2026];
 
     // Igual que el certificado de notas: Acompañamiento de Padres (32, 50, 51),
     // Conducta (33) y Disciplina (34) no aparecen en el informe.

@@ -190,8 +190,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/backup/descargar', [BackupController::class, 'descargar'])->name('backup.descargar');
     });
 
-    // ── Cartera lectura + seguimiento de llamadas (Admin + Contab + SEC001 + SecC100/Paola) ──
-    Route::middleware('profile:SuperAd,Admin,Contab,SEC001,SecC100')->group(function () {
+    // ── Cartera lectura + seguimiento de llamadas (Admin + Contab + SEC001 + SecC100/Paola + SecA/Claudia) ──
+    Route::middleware('profile:SuperAd,Admin,Contab,SEC001,SecC100,SecA')->group(function () {
         Route::get('/cartera', [CarteraController::class, 'index'])->name('cartera.index');
         Route::get('/cartera/seguimiento/informe', [CarteraController::class, 'informeSeguimiento'])->name('cartera.seguimiento.informe');
         Route::get('/cartera/por-cc', [CarteraController::class, 'carteraPorCC'])->name('cartera.por_cc');
@@ -392,7 +392,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // ── Calendario académico: Admin, Secretaría y Orientación (solo lectura para Ori) ──
-    Route::middleware('profile:SuperAd,Admin,SEC001,SecC100,Ori*')->group(function () {
+    Route::middleware('profile:SuperAd,Admin,SEC001,SecC100,SecA,Ori*')->group(function () {
         Route::get('/calendario', [CalendarioAcademicoController::class, 'index'])->name('calendario.index');
     });
 
@@ -537,16 +537,16 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/informes/promedios/{codigo}', [BoletinController::class, 'promedios'])->name('informes.promedios');
     });
 
-    // ── Certificados de notas (consolidado individual): SuperAd, Admin, SEC001, SecC100 ──
+    // ── Certificados de notas (consolidado individual): SuperAd, Admin, SEC001, SecC100, SecA ──
     // La impresión/PDF se hace desde el navegador (window.print), igual que los boletines.
-    Route::middleware('profile:SuperAd,Admin,SEC001,SecC100')->group(function () {
+    Route::middleware('profile:SuperAd,Admin,SEC001,SecC100,SecA')->group(function () {
         Route::get('/certificados/notas',           [CertificadosController::class, 'buscar'])->name('certificados.buscar');
         Route::get('/certificados/notas/{codigo}',  [CertificadosController::class, 'ver'])   ->name('certificados.ver');
     });
 
-    // ── Informe anual de desempeño (años anteriores): SuperAd, Admin, SEC001, SecC100 ──
+    // ── Informe anual de desempeño (años anteriores): SuperAd, Admin, SEC001, SecC100, SecA ──
     // La impresión/PDF se hace desde el navegador (window.print), igual que los boletines.
-    Route::middleware('profile:SuperAd,Admin,SEC001,SecC100')->group(function () {
+    Route::middleware('profile:SuperAd,Admin,SEC001,SecC100,SecA')->group(function () {
         Route::get('/informes/anual',          [InformeAnualController::class, 'buscar'])->name('informe-anual.buscar');
         Route::get('/informes/anual/{codigo}', [InformeAnualController::class, 'ver'])   ->name('informe-anual.ver');
     });
