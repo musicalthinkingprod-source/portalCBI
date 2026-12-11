@@ -53,6 +53,8 @@
     .linea { display: inline-block; border-bottom: 1px solid #000; height: 1em; vertical-align: bottom; }
     .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; margin-top: 26px; page-break-inside: avoid; }
     .firma .espacio { height: 48px; }
+    .firma .firma-colegio { position: relative; height: 66px; }
+    .firma .firma-colegio img { position: absolute; left: 10px; bottom: -6px; height: 72px; }
     .firma .raya { border-top: 1px solid #000; padding-top: 3px; }
     .firma p { text-align: left; margin: 2px 0; }
     .firma .calidad { font-size: 8.5pt; white-space: nowrap; }
@@ -221,7 +223,7 @@
     <div class="firmas">
         <div class="firma" style="grid-column: span 2; max-width: 50%;">
             <p>Por el Colegio Bilingüe Integral</p>
-            <div class="espacio"></div>
+            <div class="espacio firma-colegio"><img src="{{ asset('images/firmas/marlene-dehaquiz.png') }}" alt="Firma Marlene Dehaquiz Moreno"></div>
             <div class="raya">
                 <p><b>MARLENE DEHAQUIZ MORENO</b></p>
                 <p>C.C. No. 52.182.015 de Bogotá</p>
