@@ -6,6 +6,7 @@ use App\Models\AdmisionEntrevista;
 use App\Models\AdmisionEvaluacion;
 use App\Mail\FirmaMatriculaMail;
 use App\Mail\OrdenMatriculaMail;
+use App\Models\MatCosto;
 use App\Models\MatDocumento;
 use App\Models\MatInscripcion;
 use App\Support\AvanceMatricula;
@@ -482,14 +483,18 @@ class InscripcionController extends Controller
             ->map(fn ($c) => ['texto' => $c['texto'], 'tiempo' => $c['tiempo'] ?? ''])->all();
 
         // [costo anual, mensual]: null = espacio en blanco para llenar; false = no aplica.
-        // Pendiente: tabla de costos del año para que salgan impresos.
+        // Los valores salen de mat_costos (Excel de tesorería); sin costos cargados va en blanco.
+        // Extemporánea y nivelación de inglés se llenan a mano cuando apliquen.
+        $c = MatCosto::de($inscripcion);
+        $pensionAnual = $c?->pension !== null ? $c->pension * 10 : null;   // diez pensiones (cláusula quinta)
         $costos = [
-            'MATRÍCULA'            => [null, false],
-            'BIBLIOBANCO'          => [null, false],
+            'MATRÍCULA'            => [$c?->matricula, false],
+            'BIBLIOBANCO'          => [$c ? ($c->bibliobanco ?? false) : null, false],
             'EXTEMPORÁNEA'         => [null, false],
-            'PENSIÓN'              => [null, null],
+            'PENSIÓN'              => [$pensionAnual, $c?->pension],
             'NIVELACIÓN DE INGLÉS' => [null, false],
-            'VALOR TOTAL CONTRATO' => [null, false],
+            'VALOR TOTAL CONTRATO' => [$c && $c->matricula !== null && $pensionAnual !== null
+                ? $c->matricula + $pensionAnual + ($c->bibliobanco ?? 0) : null, false],
         ];
 
         return view('inscripciones.contrato', [
