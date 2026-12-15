@@ -202,14 +202,14 @@ class OrdenesAntiguos
             'datos'          => $datos,
             'creado_por'     => $usuario,
         ]);
-        if ($compromiso = self::compromisoAcademico(self::resultadoAcademico($codigo))) {
-            $ins->compromisos = [$compromiso];
+        if ($compromisos = Habilitaciones::sugeridos($codigo)) {
+            $ins->compromisos = $compromisos;
         }
         $ins->saldo_cartera = self::textoSaldo(self::saldoCartera($codigo));
         $ins->sincronizarResumen();
         $ins->save();
         $ins->registrar('creada', "Renovación de matrícula {$anio}: inscripción creada con los datos actuales del estudiante."
-            . ($ins->compromisos ? ' Compromiso académico sugerido según las notas: ' . $ins->compromisos[0]['texto'] . '.' : ''), null, $usuario);
+            . ($ins->compromisos ? ' Compromisos sugeridos (habilitaciones o notas): ' . implode(' · ', array_column($ins->compromisos, 'texto')) . '.' : ''), null, $usuario);
 
         return $ins;
     }

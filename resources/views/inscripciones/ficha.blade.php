@@ -206,8 +206,9 @@
     $compromisos = old('compromisos', $ins->compromisos ?: []);
     $sugeridoNotas = null;
     if (!$compromisos && $ins->compromisos === null && $ins->tipo === 'antiguo' && $ins->CODIGO) {
-        $sugeridoNotas = \App\Support\OrdenesAntiguos::compromisoAcademico(\App\Support\OrdenesAntiguos::resultadoAcademico((int) $ins->CODIGO));
-        if ($sugeridoNotas) $compromisos = [$sugeridoNotas];
+        $sugeridos = \App\Support\Habilitaciones::sugeridos((int) $ins->CODIGO);
+        $sugeridoNotas = $sugeridos[0] ?? null;
+        if ($sugeridos) $compromisos = $sugeridos;
     }
     if (!$compromisos) $compromisos = [['texto' => '', 'tiempo' => '']];
     $saldoHoy = ($ins->tipo === 'antiguo' && $ins->CODIGO) ? \App\Support\OrdenesAntiguos::saldoCartera((int) $ins->CODIGO) : null;
@@ -287,7 +288,7 @@
             <p class="text-xs text-gray-500 mb-3">Compromisos: escoja uno de la lista o escriba otro, con su tiempo. Déjelo vacío si no hay.</p>
             @if($sugeridoNotas)
                 <p class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-3 py-2 mb-3">
-                    Sugerido según las notas definitivas de hoy. Revíselo y dele «Guardar datos de la orden».
+                    Sugerido según el reporte de habilitaciones (o, si no está en él, las notas definitivas de hoy). Revíselo y dele «Guardar datos de la orden».
                 </p>
             @endif
             <datalist id="compromisos-sugeridos">
