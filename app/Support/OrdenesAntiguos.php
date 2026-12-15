@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Mail;
  *
  * Revisa a cada estudiante matriculado hoy (ESTUDIANTES) y decide si puede
  * recibir la orden: pasa de grado (11.° egresa), sin retenciones (RET_CART,
- * RET_ACAD, RET_CONV, RET_RECT), con documento para entrar y con al menos un
+ * RET_ACAD, RET_CONV, RET_RECT; la de cartera solo cuenta si hay saldo pendiente),
+ * con documento para entrar y con al menos un
  * correo de la familia. Al enviarla crea su inscripción del año siguiente con
  * los datos que ya tiene el colegio, genera el código y manda el correo.
  */
@@ -58,7 +59,7 @@ class OrdenesAntiguos
                 'curso'     => trim((string) $e->CURSO),
                 'documento' => self::limpio($e->TAR_ID) ?: self::limpio($e->REG_CIVIL),
                 'correos'   => self::correos([$e->EMAIL_MADRE, $e->EMAIL_PADRE, $e->EMAIL_ACUD]),
-                'retenciones' => array_values(array_filter(self::RETENCIONES, fn ($k) => (int) $e->{$k} === 1, ARRAY_FILTER_USE_KEY)),
+                'retenciones' => self::retencionesDe($e),
                 'prueba'    => false,
             ], $ins);
         });
@@ -255,6 +256,21 @@ class OrdenesAntiguos
         return \App\Helpers\ObservacionFinal::calcular($areasCalc, $nivel, $datos['estudiante']->CURSO ?? null);
     }
 
+    /**
+     * Retenciones vigentes del estudiante según las columnas RET_* de ESTUDIANTES.
+     * La de cartera se ignora si hoy está a paz y salvo: así, al pagar, la familia
+     * queda habilitada sin que nadie tenga que levantar la marca a mano.
+     */
+    public static function retencionesDe(object $e): array
+    {
+        $ret = array_filter(self::RETENCIONES, fn ($k) => (int) $e->{$k} === 1, ARRAY_FILTER_USE_KEY);
+        if (isset($ret['RET_CART']) && self::saldoCartera((int) $e->CODIGO) <= 0) {
+            unset($ret['RET_CART']);
+        }
+
+        return array_values($ret);
+    }
+
     /** Saldo de cartera hoy: total facturado − total pagado (igual que el módulo Cartera). */
     public static function saldoCartera(int $codigo): float
     {
@@ -343,7 +359,7 @@ class OrdenesAntiguos
             if (!$e) {
                 return [['Estudiante', 'No está en la lista oficial de estudiantes (estudiante de prueba).', 'atencion']];
             }
-            $ret = array_values(array_filter(self::RETENCIONES, fn ($k) => (int) $e->{$k} === 1, ARRAY_FILTER_USE_KEY));
+            $ret = self::retencionesDe($e);
             $out[] = $ret
                 ? ['Retenciones', 'Tiene retención por: ' . implode(', ', $ret) . '. Solo SuperAd puede emitirle la orden mientras no se levante.', 'alerta']
                 : ['Retenciones', 'Sin retenciones de cartera, académica, convivencia ni rectoría.', 'ok'];
