@@ -9,8 +9,9 @@ use Illuminate\Support\Facades\Schema;
 /**
  * Habilitaciones de fin de año → compromisos de la orden de matrícula.
  *
- *  - Materia habilitada (H)  → «HABILITÓ: FRANCÉS, FÍSICA»
- *  - No habilitada (N)       → «PROMOVIDO CON COMPROMISO ACADÉMICO EN: MATEMÁTICAS»
+ *  - Habilitó (H)     → sin compromiso
+ *  - No habilitó (N)  → «PROMOVIDO CON COMPROMISO ACADÉMICO EN: MATEMÁTICAS»
+ *  Quien habilitó todo queda sin compromiso (no se le sugiere nada por notas).
  *  Cualquier otro valor en la columna ESTADO (notas, F, P, vacío) se ignora.
  *
  * Si el estudiante no está en el reporte, se usa la sugerencia por notas de
@@ -21,7 +22,10 @@ class Habilitaciones
     const PREFIJO_HABILITO   = 'HABILITÓ: ';
     const PREFIJO_COMPROMISO = 'PROMOVIDO CON COMPROMISO ACADÉMICO EN: ';
 
-    /** Textos que genera el sistema (se reemplazan al recalcular; los manuales se conservan). */
+    /**
+     * Textos que genera el sistema (se reemplazan al recalcular; los manuales se conservan).
+     * «HABILITÓ:» ya no se genera, pero se reconoce para quitarlo de donde quedó.
+     */
     const PREFIJOS_AUTOMATICOS = [self::PREFIJO_HABILITO, self::PREFIJO_COMPROMISO, 'COMPROMISO ACADÉMICO EN:'];
 
     /** Escritura uniforme de materias que en el reporte vienen de dos formas. */
@@ -89,9 +93,6 @@ class Habilitaciones
         $filas = collect($filas)->map(fn ($f) => (object) $f);
         $lista = fn ($estados) => mb_strtoupper(implode(', ', $filas->whereIn('estado', $estados)->pluck('materia')->unique()->all()));
         $out = [];
-        if ($h = $lista(['H'])) {
-            $out[] = ['texto' => self::PREFIJO_HABILITO . $h, 'tiempo' => ''];
-        }
         if ($n = $lista(['N'])) {
             $out[] = ['texto' => self::PREFIJO_COMPROMISO . $n, 'tiempo' => ''];
         }
