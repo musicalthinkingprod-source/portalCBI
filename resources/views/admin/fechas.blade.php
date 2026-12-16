@@ -17,6 +17,7 @@
     <div class="bg-white rounded-xl shadow overflow-hidden mb-6">
         <div class="px-5 py-3 bg-blue-800 text-white">
             <h3 class="font-bold text-sm uppercase tracking-wide">{{ $grupo['icon'] }} {{ $grupo['label'] }}</h3>
+            @isset($grupo['ayuda'])<p class="text-xs text-blue-200 mt-0.5">{{ $grupo['ayuda'] }}</p>@endisset
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

@@ -51,6 +51,16 @@
                 Buscar
             </button>
         </form>
+        @php $perfil = auth()->user()->PROFILE; @endphp
+        @if(in_array($perfil, ['SuperAd', 'Admin', 'COR001'], true) || str_starts_with($perfil, 'Sec'))
+        <div class="flex flex-wrap gap-4 mt-3 text-sm">
+            <a href="{{ route('informes.promedios.masivo', ['habilitaciones' => 1]) }}" target="_blank" class="text-blue-700 hover:underline">🖨️ Promedios de habilitaciones</a>
+            <a href="{{ route('informes.promedios.masivo') }}" target="_blank" class="text-blue-700 hover:underline">🖨️ Promedios de todos</a>
+            @if(in_array($perfil, ['SuperAd', 'Admin', 'COR001'], true))
+            <a href="{{ route('informes.promedios.textos') }}" class="text-blue-700 hover:underline">✏️ Observaciones finales</a>
+            @endif
+        </div>
+        @endif
     </div>
     @endif
 

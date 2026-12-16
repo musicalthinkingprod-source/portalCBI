@@ -27,6 +27,9 @@
             #sidebar { left: 0; }
             #main-wrapper { padding-left: 16rem; transition: padding-left 300ms ease-in-out; }
         }
+
+        /* Oculta elementos con x-cloak hasta que Alpine inicializa (evita parpadeo). */
+        [x-cloak] { display: none !important; }
     </style>
 </head>
 <body class="font-sans antialiased bg-gray-100">
@@ -170,6 +173,17 @@
         }
         @endphp
 
+        {{-- ── Manual del portal: SuperAd y Admin ── --}}
+        @if(\App\Support\Manual::puedeVer($profile))
+        <a href="{{ route('manual.index') }}"
+           class="mb-3 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition
+                  {{ request()->is('manual*') ? 'bg-amber-400 text-blue-950' : 'bg-white/10 hover:bg-white/20 text-white' }}">
+            <span class="text-lg">📘</span>
+            <span class="flex-1">Manual</span>
+            <span class="text-[10px] uppercase tracking-wider opacity-70">Guía</span>
+        </a>
+        @endif
+
         {{-- ── Estudiantes: SuperAd, Admin, Ori*, Sec* ── --}}
         @if(!$isContab && ($isSec || $isAdminLike || str_starts_with($profile, 'Ori') || $isCor) && (!$isDoc || $isCor))
         @php $catId = 'estudiantes'; @endphp
@@ -277,6 +291,9 @@
             <ul class="space-y-1 cat-body overflow-hidden transition-all duration-300" style="max-height:0">
                 @if($isSuperAd || $isDoc)
                 {!! sidebarLink(route('notas.index'), '📋 Notas') !!}
+                @if($isSuperAd)
+                {!! sidebarLink(route('habilitaciones.index'), '🎯 Habilitaciones') !!}
+                @endif
                 {!! sidebarLink(route('notas.v2.index'), '🧪 Planilla ponderada') !!}
                 {!! sidebarLink(route('english-acq.docente'), '🇬🇧 English Acquisition') !!}
                 {!! sidebarLink(route('salvavidas.index'), '🏊 Salvavidas') !!}
@@ -286,6 +303,9 @@
                 @endif
                 @endif
                 {!! sidebarLink(route('observaciones.index'), '📝 Observaciones 2026') !!}
+                @if($isAdmin)
+                {!! sidebarLink(route('habilitaciones.index'), '🎯 Habilitaciones') !!}
+                @endif
             </ul>
         </div>
         @endif
@@ -488,6 +508,9 @@
                 {!! sidebarLink(route('derroteros.tablero'), '📅 Tablero recuperaciones') !!}
                 @endif
                 {!! sidebarLink(route('informes.boletin'), '📋 Boletines') !!}
+                @if($isCoordAcad)
+                {!! sidebarLink(route('habilitaciones.index'), '🎯 Habilitaciones') !!}
+                @endif
                 @if($isAdmin)
                 {!! sidebarLink(route('certificados.buscar'), '📜 Certificados de notas') !!}
                 {!! sidebarLink(route('informe-anual.buscar'), '📚 Informes anteriores') !!}
@@ -658,6 +681,9 @@
             </p>
             <ul class="space-y-1 cat-body overflow-hidden transition-all duration-300" style="max-height:0">
                 {!! sidebarLink(route('circulares.index'), '📄 Circulares') !!}
+                @if($isSuperAd || $isAdmin || $isCoordAcad)
+                {!! sidebarLink(route('informes.promedios.textos'), '🏁 Observaciones finales') !!}
+                @endif
                 @if($isSuperAd || $isAdmin || str_starts_with($profile, 'Ori'))
                 {!! sidebarLink(route('documentacion.index'), '📁 Documentación') !!}
                 {!! sidebarLink(route('informes.boletin'), '📋 Boletines') !!}

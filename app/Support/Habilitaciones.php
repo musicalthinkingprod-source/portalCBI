@@ -14,8 +14,14 @@ use Illuminate\Support\Facades\Schema;
  *  Quien habilitó todo queda sin compromiso (no se le sugiere nada por notas).
  *  Cualquier otro valor en la columna ESTADO (notas, F, P, vacío) se ignora.
  *
- * Si el estudiante no está en el reporte, se usa la sugerencia por notas de
- * siempre (OrdenesAntiguos::compromisoAcademico).
+ * Si el estudiante no está en el reporte (o todas sus materias siguen en P,
+ * pendiente), se usa la sugerencia por notas de siempre
+ * (OrdenesAntiguos::compromisoAcademico).
+ *
+ * El reporte se arma solo al cerrar la sustentación de recuperaciones del
+ * cuarto período (R4 en Control de Fechas): quien pierde materias (sin llegar a
+ * 3 áreas) queda con cada materia en P y coordinación marca H o N en
+ * Habilitaciones. También se puede cargar desde el Excel de siempre.
  */
 class Habilitaciones
 {
@@ -27,6 +33,11 @@ class Habilitaciones
      * «HABILITÓ:» ya no se genera, pero se reconoce para quitarlo de donde quedó.
      */
     const PREFIJOS_AUTOMATICOS = [self::PREFIJO_HABILITO, self::PREFIJO_COMPROMISO, 'COMPROMISO ACADÉMICO EN:'];
+
+    /** Ya firmadas o retiradas: sus compromisos no se tocan, se informan. */
+    const NO_TOCAR = ['matriculado', 'desistio', 'no_admitido'];
+
+    const ESTADOS = ['P' => 'Pendiente', 'H' => 'Habilitó', 'N' => 'No habilitó'];
 
     /** Escritura uniforme de materias que en el reporte vienen de dos formas. */
     const MATERIAS = ['Algebra' => 'Álgebra', 'Catedra de Paz' => 'Cátedra de Paz'];
@@ -84,7 +95,8 @@ class Habilitaciones
         $filas = DB::table('mat_habilitaciones')->where('anio', $anio ?? AnioAcademico::actual())
             ->where('CODIGO', $codigo)->orderBy('id')->get();
 
-        return $filas->isEmpty() ? null : self::armar($filas);
+        // Sin resultado todavía (todo pendiente): como si no estuviera en el reporte
+        return $filas->whereIn('estado', ['H', 'N'])->isEmpty() ? null : self::armar($filas);
     }
 
     /** Compromisos a partir de filas con materia y estado (de la tabla o del Excel). */
@@ -138,5 +150,87 @@ class Habilitaciones
         $manuales = array_values(array_filter($ins->compromisos ?? [], fn ($c) => !self::esAutomatico($c['texto'] ?? '')));
 
         return array_merge($hab, $manuales);
+    }
+
+    /**
+     * Pone en el reporte del año, con cada materia en P, a quien debe habilitar
+     * según las notas definitivas (misma regla del informe de promedios: materia
+     * con media < 7.0 y menos de 3 áreas perdidas). Solo agrega estudiantes que
+     * no estén ya en el reporte: nunca pisa lo cargado o marcado a mano.
+     * Devuelve los códigos agregados.
+     */
+    public static function generarPendientes(int $anio, ?string $usuario, bool $guardar = true): array
+    {
+        $ya = DB::table('mat_habilitaciones')->where('anio', $anio)->distinct()->pluck('CODIGO')->map(fn ($c) => (int) $c)->all();
+        $estudiantes = DB::table('ESTUDIANTES')->where('ESTADO', 'like', 'MATRICULADO%')
+            ->whereNotIn('CODIGO', $ya)->get(['CODIGO', 'CURSO']);
+
+        $filas = [];
+        foreach ($estudiantes as $e) {
+            $r = OrdenesAntiguos::resultadoAcademico((int) $e->CODIGO);
+            if (($r['tipo'] ?? null) !== 'habilita') continue;
+            foreach (array_unique($r['materias'] ?: $r['areas']) as $materia) {
+                $filas[] = ['curso' => $e->CURSO, 'CODIGO' => (int) $e->CODIGO, 'materia' => $materia, 'estado' => 'P'];
+            }
+        }
+
+        if ($guardar && $filas) {
+            foreach (array_chunk($filas, 200) as $lote) {
+                DB::table('mat_habilitaciones')->insertOrIgnore(array_map(fn ($f) => $f + [
+                    'anio' => $anio, 'nota' => null, 'cargado_por' => $usuario, 'created_at' => now(), 'updated_at' => now(),
+                ], $lote));
+            }
+        }
+
+        return array_values(array_unique(array_column($filas, 'CODIGO')));
+    }
+
+    /**
+     * Generación automática (tarea programada): una sola vez por año, cuando ya
+     * cerró la ventana R4 de ese año. Devuelve null si todavía no toca.
+     */
+    public static function generarSiCerroR4(?int $anio = null): ?array
+    {
+        $anio ??= AnioAcademico::actual();
+        $clave = 'habilitaciones_generadas_' . $anio;
+        $v = \App\Http\Controllers\FechasController::ventanaRecuperacion(4, $anio);
+        if (!$v || now()->lte($v[1]) || DB::table('parametros_sistema')->where('clave', $clave)->exists()) {
+            return null;
+        }
+
+        $codigos = self::generarPendientes($anio, 'SISTEMA');
+        DB::table('parametros_sistema')->insert([
+            'clave' => $clave, 'valor' => (string) count($codigos), 'actualizado_por' => 'SISTEMA', 'updated_at' => now(),
+        ]);
+
+        return $codigos;
+    }
+
+    /**
+     * Lleva los compromisos de habilitación del estudiante a su matrícula del año
+     * siguiente (conserva los escritos a mano). Devuelve un aviso si la matrícula
+     * ya está firmada o retirada y no se tocó, o null.
+     */
+    public static function sincronizarMatricula(int $codigo, int $anio, ?string $usuario): ?string
+    {
+        $ins = MatInscripcion::where('anio', Inscripciones::anioActual())->where('CODIGO', $codigo)->first();
+        if (!$ins) return null;
+
+        // Sin H/N en el reporte: vuelve la sugerencia por notas, como al crear la orden
+        $nuevo = self::aplicados($ins, $anio) ?? array_merge(
+            $anio === AnioAcademico::actual() ? self::sugeridos($codigo) : [],
+            array_values(array_filter($ins->compromisos ?? [], fn ($c) => !self::esAutomatico($c['texto'] ?? '')))
+        );
+        if ($nuevo == ($ins->compromisos ?? [])) return null;
+
+        if (in_array($ins->estado, self::NO_TOCAR, true)) {
+            return "La matrícula de {$codigo} está «{$ins->estado}»: su compromiso no se cambió, revíselo a mano.";
+        }
+        $ins->compromisos = $nuevo;
+        $ins->save();
+        $ins->registrar('condicionamientos', 'Compromisos según habilitaciones ' . $anio . ': '
+            . (implode(' · ', array_column($nuevo, 'texto')) ?: 'ninguno') . '.', null, $usuario ?? 'SISTEMA');
+
+        return null;
     }
 }

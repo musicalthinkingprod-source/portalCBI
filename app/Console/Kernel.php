@@ -12,7 +12,11 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Requiere en el servidor: * * * * * php /ruta/artisan schedule:run
+        // Al cerrar la sustentación de recuperaciones del P4 (R4 en Control de Fechas)
+        // arma la lista de habilitaciones pendientes. Una sola vez por año.
+        $schedule->command('habilitaciones:generar --auto')
+            ->hourly()->timezone('America/Bogota')->withoutOverlapping();
     }
 
     /**

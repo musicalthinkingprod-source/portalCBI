@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AnioAcademico;
+use App\Helpers\ObservacionFinal;
 use App\Helpers\PonderacionArea;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +12,7 @@ class BoletinController extends Controller
 {
     public static function datos(int $codigo, ?int $periodo = null): array
     {
-        $anio       = (int) date('Y');
+        $anio       = AnioAcademico::actual();
         $estudiante = DB::table('ESTUDIANTES')->where('CODIGO', $codigo)->first();
 
         if (!$estudiante) return [];
@@ -116,6 +118,72 @@ class BoletinController extends Controller
         $periodosVisibles = [1, 2, 3, 4];
         $origen           = 'interno';
         return view('promedios.informe', array_merge($datos, compact('origen', 'periodosVisibles')));
+    }
+
+    /**
+     * Impresión masiva de promedios: una hoja por estudiante matriculado,
+     * excluyendo a quienes deben más de $100.000 (salvo exención de cartera).
+     * Opcional ?curso=XX para imprimir un solo curso y ?habilitaciones=1 para
+     * imprimir solo a quienes están en el reporte de habilitaciones del año.
+     */
+    public function promediosMasivo(Request $request)
+    {
+        $curso          = trim((string) $request->input('curso', ''));
+        $habilitaciones = $request->boolean('habilitaciones');
+
+        $q = DB::table('ESTUDIANTES')->where('ESTADO', 'MATRICULADO');
+        if ($curso !== '') $q->where('CURSO', $curso);
+        if ($habilitaciones) $q->whereIn('CODIGO', ObservacionFinal::codigosConHabilitacion());
+        $estudiantes = $q->get(['CODIGO', 'CURSO', 'APELLIDO1', 'APELLIDO2', 'NOMBRE1']);
+
+        $codigos   = $estudiantes->pluck('CODIGO');
+        $facturado = DB::table('facturacion')->whereIn('codigo_alumno', $codigos)
+            ->groupBy('codigo_alumno')->selectRaw('codigo_alumno, SUM(valor) s')->pluck('s', 'codigo_alumno');
+        $pagado    = DB::table('registro_pagos')->whereIn('codigo_alumno', $codigos)
+            ->groupBy('codigo_alumno')->selectRaw('codigo_alumno, SUM(valor) s')->pluck('s', 'codigo_alumno');
+
+        // En el modo habilitaciones se imprimen todos; cartera los retira después.
+        $aptos = $habilitaciones ? $estudiantes : $estudiantes->filter(function ($e) use ($facturado, $pagado) {
+            $saldo = ($facturado[$e->CODIGO] ?? 0) - ($pagado[$e->CODIGO] ?? 0);
+            return $saldo <= 100000 || ExencionCarteraController::tieneExencion((int) $e->CODIGO);
+        });
+
+        // Orden por curso (grado numérico; preescolar primero) y luego por apellidos.
+        $ordenCurso = fn($c) => is_numeric(preg_replace('/\D/', '', $c)) && preg_replace('/\D/', '', $c) !== ''
+            ? sprintf('1-%02d-%s', (int) preg_replace('/\D/', '', $c), $c)
+            : '0-' . $c;
+        $aptos = $aptos->sortBy(fn($e) => $ordenCurso($e->CURSO ?? '') . '|' . $e->APELLIDO1 . ' ' . $e->APELLIDO2 . ' ' . $e->NOMBRE1);
+
+        $hojas = [];
+        foreach ($aptos as $e) {
+            $datos = self::datos((int) $e->CODIGO);
+            if (!empty($datos) && !empty($datos['areas'])) $hojas[] = $datos;
+        }
+
+        $excluidos        = $estudiantes->count() - $aptos->count();
+        $periodosVisibles = [1, 2, 3, 4];
+        $origen           = 'interno';
+        $cursos = DB::table('ESTUDIANTES')->where('ESTADO', 'MATRICULADO')->whereNotNull('CURSO')
+            ->distinct()->pluck('CURSO')->sortBy($ordenCurso)->values();
+        return view('promedios.masivo', compact('hojas', 'excluidos', 'curso', 'habilitaciones', 'cursos', 'periodosVisibles', 'origen'));
+    }
+
+    /** Textos de la observación final del informe de promedios (editables sin tocar código). */
+    public function textosObservacion()
+    {
+        $textos   = ObservacionFinal::textos();
+        $ejemplos = ['Matemáticas', 'English Literature'];
+        return view('promedios.textos', compact('textos', 'ejemplos'));
+    }
+
+    public function guardarTextosObservacion(Request $request)
+    {
+        $reglas = [];
+        foreach (array_keys(ObservacionFinal::TEXTOS) as $clave) $reglas["textos.$clave"] = 'nullable|string|max:255';
+        $request->validate($reglas);
+
+        ObservacionFinal::guardarTextos($request->input('textos', []), auth()->user()->USER ?? null);
+        return back()->with('success', 'Textos guardados. Los informes de promedios ya salen con la nueva redacción.');
     }
 
     public function buscar(Request $request)

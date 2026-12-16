@@ -537,6 +537,31 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/informes/promedios/{codigo}', [BoletinController::class, 'promedios'])->name('informes.promedios');
     });
 
+    // ── Impresión masiva de promedios (una hoja por estudiante sin deuda > $100.000) ──
+    Route::middleware('profile:SuperAd,Admin,Sec*,COR001')->group(function () {
+        Route::get('/informes/promedios-masivo', [BoletinController::class, 'promediosMasivo'])->name('informes.promedios.masivo');
+    });
+
+    // ── Manual del portal: SuperAd y Admin (App\Support\Manual::PERFILES) ──
+    Route::middleware('profile:SuperAd,Admin')->group(function () {
+        Route::get('/manual',            [\App\Http\Controllers\ManualController::class, 'index'])    ->name('manual.index');
+        Route::get('/manual/novedades',  [\App\Http\Controllers\ManualController::class, 'novedades'])->name('manual.novedades');
+        Route::get('/manual/{slug}',     [\App\Http\Controllers\ManualController::class, 'capitulo']) ->name('manual.capitulo')->where('slug', '[a-z0-9-]+');
+    });
+
+    // ── Observaciones finales (textos del informe de promedios) y habilitaciones: SuperAd, Admin, COR001 ──
+    Route::middleware('profile:SuperAd,Admin,COR001')->group(function () {
+        Route::get('/informes/promedios-textos',  [BoletinController::class, 'textosObservacion'])->name('informes.promedios.textos');
+        Route::post('/informes/promedios-textos', [BoletinController::class, 'guardarTextosObservacion'])->name('informes.promedios.textos.guardar');
+
+        Route::get('/habilitaciones',                [\App\Http\Controllers\HabilitacionesController::class, 'index'])  ->name('habilitaciones.index');
+        Route::post('/habilitaciones/agregar',       [\App\Http\Controllers\HabilitacionesController::class, 'agregar'])->name('habilitaciones.agregar');
+        Route::post('/habilitaciones/generar',       [\App\Http\Controllers\HabilitacionesController::class, 'generar'])->name('habilitaciones.generar');
+        Route::post('/habilitaciones/subir',         [\App\Http\Controllers\HabilitacionesController::class, 'subir'])  ->name('habilitaciones.subir');
+        Route::post('/habilitaciones/{id}/marcar',   [\App\Http\Controllers\HabilitacionesController::class, 'marcar']) ->name('habilitaciones.marcar')->whereNumber('id');
+        Route::delete('/habilitaciones/{id}',        [\App\Http\Controllers\HabilitacionesController::class, 'quitar']) ->name('habilitaciones.quitar')->whereNumber('id');
+    });
+
     // ── Certificados de notas (consolidado individual): SuperAd, Admin, SEC001, SecC100, SecA ──
     // La impresión/PDF se hace desde el navegador (window.print), igual que los boletines.
     Route::middleware('profile:SuperAd,Admin,SEC001,SecC100,SecA')->group(function () {
